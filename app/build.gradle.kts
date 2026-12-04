@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -8,7 +9,7 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-val appVersionName: String = java.util.Properties().apply {
+val appVersionName: String = Properties().apply {
     rootProject.file("version.properties").inputStream().use { load(it) }
 }.getProperty("versionName")
 val appVersionCode: Int = appVersionName.substringBefore("-").split(".").map { it.toInt() }
