@@ -6,7 +6,7 @@ composeBom = "2024.12.01"
 activityCompose = "1.9.3"
 lifecycle = "2.8.7"
 navigation = "2.8.5"
-room = "2.6.1"
+room = "2.8.5"
 serialization = "1.7.3"
 
 [libraries]
