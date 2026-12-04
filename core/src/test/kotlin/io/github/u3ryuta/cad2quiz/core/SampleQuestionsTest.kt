@@ -17,4 +17,13 @@ class SampleQuestionsTest {
             assertEquals(5, result.questions.count { it.category == category }, category.id)
         }
     }
+
+    @Test
+    fun 同梱のサンプル問題の正解位置はAからDに5問ずつ分かれている() {
+        val result = QuestionFileParser.parse(file.readText(Charsets.UTF_8))
+        assertIs<ParseResult.Success>(result)
+        (0 until 4).forEach { index ->
+            assertEquals(5, result.questions.count { it.answerIndex == index }, "正解位置 ${'A' + index}")
+        }
+    }
 }
