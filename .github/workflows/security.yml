@@ -38,6 +38,7 @@ jobs:
       contents: read
     uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@v2.7.1
     with:
+      upload-sarif: false
       scan-args: |-
         -r
         ./
@@ -50,6 +51,7 @@ jobs:
       contents: read
     uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@v2.7.1
     with:
+      upload-sarif: false
       scan-args: |-
         -r
         ./
