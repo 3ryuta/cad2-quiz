@@ -1,0 +1,306 @@
+{
+  "schemaVersion": 1,
+  "app": "cad2-quiz-questions",
+  "questions": [
+    {
+      "id": "concept-0001",
+      "category": "concept",
+      "text": "体積や質量などの物性を計算できる3次元モデルはどれか。",
+      "choices": [
+        "ワイヤフレームモデル",
+        "サーフェスモデル",
+        "ソリッドモデル",
+        "2次元モデル"
+      ],
+      "answerIndex": 2,
+      "explanation": "ソリッドモデルは内部が詰まった立体として定義されるため、体積・質量・重心などを計算できます。",
+      "source": "自作（一般的な用語の説明。公式問題ではありません）",
+      "reviewed": false
+    },
+    {
+      "id": "concept-0002",
+      "category": "concept",
+      "text": "ワイヤフレームモデルの説明として適切なものはどれか。",
+      "choices": [
+        "稜線と頂点で形状を表し、面の情報を持たない",
+        "面を張り合わせて内部まで定義する",
+        "基本立体を組み合わせて形状を表す",
+        "画像データだけで形状を表す"
+      ],
+      "answerIndex": 0,
+      "explanation": "ワイヤフレームモデルは線（稜線）と点（頂点）だけで形状を表すため、面や体積の情報を持ちません。",
+      "source": "自作（一般的な用語の説明。公式問題ではありません）",
+      "reviewed": false
+    },
+    {
+      "id": "concept-0003",
+      "category": "concept",
+      "text": "サーフェスモデルの説明として適切なものはどれか。",
+      "choices": [
+        "体積や質量を直接計算できる",
+        "面の集まりで形状を表し、内部の情報は持たない",
+        "線だけで形状を表す",
+        "2次元図形だけを扱う"
+      ],
+      "answerIndex": 1,
+      "explanation": "サーフェスモデルは面で形状を表現します。内部が詰まっているという情報は持たないのが一般的です。",
+      "source": "自作（一般的な用語の説明。公式問題ではありません）",
+      "reviewed": false
+    },
+    {
+      "id": "concept-0004",
+      "category": "concept",
+      "text": "ソリッドモデルの内部表現のうち、基本立体の集合演算（和・差・積）で形状を表す方式はどれか。",
+      "choices": [
+        "B-rep（境界表現）",
+        "CSG",
+        "ワイヤフレーム",
+        "スプライン"
+      ],
+      "answerIndex": 1,
+      "explanation": "CSG（Constructive Solid Geometry）は、直方体や円柱などの基本立体を和・差・積の演算で組み合わせて形状を表します。",
+      "source": "自作（一般的な用語の説明。公式問題ではありません）",
+      "reviewed": false
+    },
+    {
+      "id": "concept-0005",
+      "category": "concept",
+      "text": "3次元モデルから2次元の投影図を作る利点として適切なものはどれか。",
+      "choices": [
+        "モデルの寸法を変えても図面を一切更新しなくてよい",
+        "モデルを変更したとき、図面へ反映しやすい",
+        "図面が不要になる",
+        "図面の枚数が必ず増える"
+      ],
+      "answerIndex": 1,
+      "explanation": "3次元モデルと図面を関連付けておくと、モデルの変更を図面に反映しやすくなります。図面そのものが不要になるわけではありません。",
+      "source": "自作（一般的な用語の説明。公式問題ではありません）",
+      "reviewed": false
+    },
+    {
+      "id": "modeling-0001",
+      "category": "modeling",
+      "text": "寸法値などのパラメータを変更すると、形状が更新されるモデリング手法はどれか。",
+      "choices": [
+        "パラメトリックモデリング",
+        "ワイヤフレームモデリング",
+        "ボクセルモデリング",
+        "点群モデリング"
+      ],
+      "answerIndex": 0,
+      "explanation": "パラメトリックモデリングは寸法や拘束条件などのパラメータで形状を定義し、値の変更で形状を更新できます。",
+      "source": "自作（一般的な用語の説明。公式問題ではありません）",
+      "reviewed": false
+    },
+    {
+      "id": "modeling-0002",
+      "category": "modeling",
+      "text": "スケッチ（断面）を一定方向に引き伸ばして立体を作る操作はどれか。",
+      "choices": [
+        "回転",
+        "押し出し",
+        "フィレット",
+        "シェル"
+      ],
+      "answerIndex": 1,
+      "explanation": "押し出し（エクストルード）は、スケッチを指定した方向に引き伸ばして立体を作る操作です。",
+      "source": "自作（一般的な用語の説明。公式問題ではありません）",
+      "reviewed": false
+    },
+    {
+      "id": "modeling-0003",
+      "category": "modeling",
+      "text": "軸を中心にスケッチを回して、軸対称の立体を作る操作はどれか。",
+      "choices": [
+        "回転",
+        "押し出し",
+        "ミラー",
+        "パターン"
+      ],
+      "answerIndex": 0,
+      "explanation": "回転（レボルブ）は、スケッチを軸のまわりに回して軸対称の立体を作ります。",
+      "source": "自作（一般的な用語の説明。公式問題ではありません）",
+      "reviewed": false
+    },
+    {
+      "id": "modeling-0004",
+      "category": "modeling",
+      "text": "稜線の角を丸める操作はどれか。",
+      "choices": [
+        "面取り（斜めに削る）",
+        "フィレット",
+        "シェル",
+        "ミラー"
+      ],
+      "answerIndex": 1,
+      "explanation": "フィレットは稜線の角を丸く仕上げる操作です。斜めに削る操作は面取りです。",
+      "source": "自作（一般的な用語の説明。公式問題ではありません）",
+      "reviewed": false
+    },
+    {
+      "id": "modeling-0005",
+      "category": "modeling",
+      "text": "アセンブリで、部品どうしの位置関係を決める条件を何と呼ぶか。",
+      "choices": [
+        "拘束",
+        "公差",
+        "属性",
+        "材質"
+      ],
+      "answerIndex": 0,
+      "explanation": "アセンブリでは、部品どうしの面や軸の位置関係を拘束（合致）条件で決めます。",
+      "source": "自作（一般的な用語の説明。公式問題ではありません）",
+      "reviewed": false
+    },
+    {
+      "id": "data-0001",
+      "category": "data",
+      "text": "製品の3Dモデルや図面などの情報を一元的に管理する仕組みはどれか。",
+      "choices": [
+        "PDM",
+        "CAM",
+        "OCR",
+        "VPN"
+      ],
+      "answerIndex": 0,
+      "explanation": "PDM（Product Data Management）は、製品に関するデータや変更履歴などを管理する仕組みです。",
+      "source": "自作（一般的な用語の説明。公式問題ではありません）",
+      "reviewed": false
+    },
+    {
+      "id": "data-0002",
+      "category": "data",
+      "text": "異なるCADソフトの間でデータを交換するための中立的なファイル形式はどれか。",
+      "choices": [
+        "JPEG",
+        "MP3",
+        "STEP",
+        "TXT"
+      ],
+      "answerIndex": 2,
+      "explanation": "STEP（ISO 10303）は、異なるCAD間で形状データを交換するための国際規格の中立形式です。",
+      "source": "自作（一般的な用語の説明。公式問題ではありません）",
+      "reviewed": false
+    },
+    {
+      "id": "data-0003",
+      "category": "data",
+      "text": "同じ部品モデルの変更履歴を区別するために付ける番号はどれか。",
+      "choices": [
+        "リビジョン（版数）",
+        "ポート番号",
+        "シリアル番号",
+        "郵便番号"
+      ],
+      "answerIndex": 0,
+      "explanation": "リビジョン（版数）を付けることで、どの版のデータかを区別して管理できます。",
+      "source": "自作（一般的な用語の説明。公式問題ではありません）",
+      "reviewed": false
+    },
+    {
+      "id": "data-0004",
+      "category": "data",
+      "text": "設計データを社外へ送るときの対策として適切なものはどれか。",
+      "choices": [
+        "誰でも開けるよう権限を外す",
+        "アクセス権限の設定と暗号化を行う",
+        "パスワードをファイル名に書く",
+        "保存せず口頭で伝える"
+      ],
+      "answerIndex": 1,
+      "explanation": "設計データは重要な情報なので、アクセス権限の設定や暗号化などで漏えいを防ぎます。",
+      "source": "自作（一般的な用語の説明。公式問題ではありません）",
+      "reviewed": false
+    },
+    {
+      "id": "data-0005",
+      "category": "data",
+      "text": "CADデータを複数人で扱うとき、誤って古いデータで上書きするのを防ぐ仕組みとして適切なものはどれか。",
+      "choices": [
+        "チェックイン・チェックアウトによる排他制御",
+        "ファイル名を毎回同じにする",
+        "全員が同時に直接上書きする",
+        "バックアップを取らない"
+      ],
+      "answerIndex": 0,
+      "explanation": "チェックアウト中は他の人が編集できないようにする排他制御で、上書きの衝突を防げます。",
+      "source": "自作（一般的な用語の説明。公式問題ではありません）",
+      "reviewed": false
+    },
+    {
+      "id": "utilization-0001",
+      "category": "utilization",
+      "text": "コンピュータ上で応力や変形などを計算して解析する技術の総称はどれか。",
+      "choices": [
+        "CAM",
+        "CAE",
+        "CAT",
+        "CRM"
+      ],
+      "answerIndex": 1,
+      "explanation": "CAE（Computer Aided Engineering）は、強度・熱・流体などをコンピュータで解析する技術です。",
+      "source": "自作（一般的な用語の説明。公式問題ではありません）",
+      "reviewed": false
+    },
+    {
+      "id": "utilization-0002",
+      "category": "utilization",
+      "text": "NC工作機械の加工プログラム（工具経路）を作るために使う技術はどれか。",
+      "choices": [
+        "CAM",
+        "CAE",
+        "PLM",
+        "ERP"
+      ],
+      "answerIndex": 0,
+      "explanation": "CAM（Computer Aided Manufacturing）は、3Dモデルから工具経路などの加工データを作ります。",
+      "source": "自作（一般的な用語の説明。公式問題ではありません）",
+      "reviewed": false
+    },
+    {
+      "id": "utilization-0003",
+      "category": "utilization",
+      "text": "3Dプリンタ向けによく使われる、表面を三角形の集まりで表すファイル形式はどれか。",
+      "choices": [
+        "STL",
+        "DOCX",
+        "PNG",
+        "CSV"
+      ],
+      "answerIndex": 0,
+      "explanation": "STLは表面を三角形の集合で表すファイル形式で、3Dプリンタ向けによく使われます。",
+      "source": "自作（一般的な用語の説明。公式問題ではありません）",
+      "reviewed": false
+    },
+    {
+      "id": "utilization-0004",
+      "category": "utilization",
+      "text": "材料を一層ずつ積み重ねて立体を造形する方式はどれか。",
+      "choices": [
+        "切削加工",
+        "鋳造",
+        "積層造形",
+        "鍛造"
+      ],
+      "answerIndex": 2,
+      "explanation": "積層造形（アディティブ・マニュファクチャリング）は、材料を層状に積み重ねて造形します。3Dプリンタが代表例です。",
+      "source": "自作（一般的な用語の説明。公式問題ではありません）",
+      "reviewed": false
+    },
+    {
+      "id": "utilization-0005",
+      "category": "utilization",
+      "text": "アセンブリモデルで、部品どうしが重なっていないかを調べる機能はどれか。",
+      "choices": [
+        "干渉チェック",
+        "材質変更",
+        "色の変更",
+        "投影図の作成"
+      ],
+      "answerIndex": 0,
+      "explanation": "干渉チェックは、部品どうしが重なっていないかを確かめる機能です。",
+      "source": "自作（一般的な用語の説明。公式問題ではありません）",
+      "reviewed": false
+    }
+  ]
+}

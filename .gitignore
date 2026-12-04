@@ -1,0 +1,14 @@
+*.iml
+.gradle/
+build/
+local.properties
+.idea/
+.DS_Store
+captures/
+.cxx/
+*.jks
+*.keystore
+.env
+.env.*
+CLAUDE.local.md
+release/
