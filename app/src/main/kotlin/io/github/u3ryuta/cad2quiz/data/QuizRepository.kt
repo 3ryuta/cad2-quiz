@@ -9,6 +9,7 @@ import io.github.u3ryuta.cad2quiz.core.Progress
 import io.github.u3ryuta.cad2quiz.core.ProgressUpdater
 import io.github.u3ryuta.cad2quiz.core.Question
 import io.github.u3ryuta.cad2quiz.core.QuestionFileParser
+import io.github.u3ryuta.cad2quiz.core.QuestionMerge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -39,14 +40,15 @@ class QuizRepository(
     suspend fun loadProgress(): Map<String, Progress> =
         dao.loadProgress().associate { it.questionId to toProgress(it) }
 
-    suspend fun seedIfEmpty() {
-        if (dao.questionCount() > 0) return
+    suspend fun syncBundledQuestions() {
         val text = withContext(Dispatchers.IO) {
-            context.assets.open(SAMPLE_FILE).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            context.assets.open(BUNDLED_FILE).bufferedReader(Charsets.UTF_8).use { it.readText() }
         }
         val result = QuestionFileParser.parse(text)
-        if (result is ParseResult.Success) {
-            dao.upsertQuestions(result.questions.map { toEntity(it) })
+        if (result !is ParseResult.Success) return
+        val fresh = QuestionMerge.newQuestions(existingQuestionIds(), result.questions)
+        if (fresh.isNotEmpty()) {
+            dao.upsertQuestions(fresh.map { toEntity(it) })
         }
     }
 
@@ -98,6 +100,6 @@ class QuizRepository(
         Progress(e.questionId, e.lastCorrect, e.attempts, e.correctCount, e.lastAnsweredAt)
 
     private companion object {
-        const val SAMPLE_FILE = "sample_questions.json"
+        const val BUNDLED_FILE = "sample_questions.json"
     }
 }

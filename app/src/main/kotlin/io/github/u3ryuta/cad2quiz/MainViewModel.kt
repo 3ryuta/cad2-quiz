@@ -52,7 +52,7 @@ class MainViewModel(
     val pendingBackup: StateFlow<List<Progress>?> = _pendingBackup.asStateFlow()
 
     init {
-        viewModelScope.launch { repo.seedIfEmpty() }
+        viewModelScope.launch { repo.syncBundledQuestions() }
     }
 
     suspend fun start(category: Category?, mode: SessionMode): Boolean {

@@ -92,4 +92,22 @@ class QuestionFileParserTest {
         assertEquals(listOf("b"), QuestionMerge.conflictingIds(listOf("b", "z"), incoming))
         assertEquals(emptyList(), QuestionMerge.conflictingIds(emptyList(), incoming))
     }
+
+    @Test
+    fun 既存にないidの問題だけを返す() {
+        val incoming = listOf(question("a"), question("b"), question("c"))
+        assertEquals(listOf("a", "c"), QuestionMerge.newQuestions(listOf("b", "z"), incoming).map { it.id })
+    }
+
+    @Test
+    fun 既存のidがなければ全部返す() {
+        val incoming = listOf(question("a"), question("b"))
+        assertEquals(listOf("a", "b"), QuestionMerge.newQuestions(emptyList(), incoming).map { it.id })
+    }
+
+    @Test
+    fun すべて既存なら何も返さない() {
+        val incoming = listOf(question("a"), question("b"))
+        assertEquals(emptyList(), QuestionMerge.newQuestions(listOf("a", "b"), incoming))
+    }
 }

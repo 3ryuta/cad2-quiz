@@ -94,6 +94,11 @@ object QuestionMerge {
         val existing = existingIds.toSet()
         return incoming.map { it.id }.filter { it in existing }
     }
+
+    fun newQuestions(existingIds: Collection<String>, incoming: List<Question>): List<Question> {
+        val existing = existingIds.toSet()
+        return incoming.filter { it.id !in existing }
+    }
 }
 
 internal fun JsonElement?.asString(): String? =
