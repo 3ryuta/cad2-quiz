@@ -12,3 +12,4 @@ captures/
 .env.*
 CLAUDE.local.md
 release/
+_site/
