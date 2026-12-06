@@ -56,6 +56,22 @@ adb devices
 adb -s <adb devices に出た名前> install -r release/<ファイル名>.apk
 ```
 
+## Web 版（GitHub Pages）
+
+同梱の問題を、ブラウザ（PC・iPhone など）でも解けます。分野別の4択演習・復習待ち・正答率・学習データの書き出しと読み込みに対応します（問題ファイルの読み込みは Android 版だけ）。学習データはブラウザの中（localStorage）に保存し、Android 版と同じ形式の JSON でやりとりできます。
+
+- 公開先：https://3ryuta.github.io/cad2-quiz/
+- main に push すると `.github/workflows/pages.yml` がテスト（`node --test web/test/*.test.mjs`）のあと公開します
+- 初回だけ、リポジトリの Settings → Pages → Build and deployment の Source を「GitHub Actions」にする
+- 手元で見る：
+
+```
+New-Item -ItemType Directory -Force _site | Out-Null
+Copy-Item web/index.html, web/style.css, web/*.mjs _site/
+Copy-Item app/src/main/assets/sample_questions.json _site/questions.json
+python -m http.server 8000 -d _site
+```
+
 ## 外部への送信
 
 なし。
