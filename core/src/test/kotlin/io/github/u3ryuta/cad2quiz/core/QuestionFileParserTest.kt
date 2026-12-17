@@ -47,7 +47,7 @@ class QuestionFileParserTest {
 
     @Test
     fun 新しいschemaVersionは読み込まない() {
-        val errors = failure(validQuestionJson().replace("\"schemaVersion\": 1", "\"schemaVersion\": 2"))
+        val errors = failure(validQuestionJson().replace("\"schemaVersion\": 1", "\"schemaVersion\": 3"))
         assertTrue(errors.any { it.contains("schemaVersion") })
     }
 

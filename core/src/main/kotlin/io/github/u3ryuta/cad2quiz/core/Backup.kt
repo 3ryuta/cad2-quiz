@@ -11,16 +11,25 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
 sealed interface BackupResult {
-    data class Success(val progress: List<Progress>) : BackupResult
+    data class Success(
+        val progress: List<Progress>,
+        val mockResults: List<MockRecord> = emptyList(),
+    ) : BackupResult
+
     data class Failure(val message: String) : BackupResult
 }
 
 object BackupCodec {
-    const val SCHEMA_VERSION = 1
+    const val SCHEMA_VERSION = 2
 
     private val pretty = Json { prettyPrint = true }
 
-    fun encode(appId: String, progress: List<Progress>, exportedAt: Long): String {
+    fun encode(
+        appId: String,
+        progress: List<Progress>,
+        exportedAt: Long,
+        mockResults: List<MockRecord> = emptyList(),
+    ): String {
         val root = buildJsonObject {
             put("schemaVersion", SCHEMA_VERSION)
             put("app", appId)
@@ -35,6 +44,9 @@ object BackupCodec {
                         put("lastAnsweredAt", p.lastAnsweredAt)
                     })
                 }
+            })
+            put("mockResults", buildJsonArray {
+                mockResults.sortedBy { it.finishedAt }.forEach { add(MockRecordCodec.toJson(it)) }
             })
         }
         return pretty.encodeToString(JsonObject.serializer(), root)
@@ -74,6 +86,16 @@ object BackupCodec {
                 ?: return BackupResult.Failure("$label: lastAnsweredAt が不正です")
             result += Progress(id, lastCorrect, attempts, correctCount, answeredAt)
         }
-        return BackupResult.Success(result)
+
+        val mocks = mutableListOf<MockRecord>()
+        val rawMocks = obj["mockResults"]
+        if (rawMocks != null) {
+            val mockArray = rawMocks as? JsonArray ?: return BackupResult.Failure("mockResults が配列ではありません")
+            for ((index, element) in mockArray.withIndex()) {
+                mocks += MockRecordCodec.fromJson(element)
+                    ?: return BackupResult.Failure("模擬試験${index + 1}: 内容が不正です")
+            }
+        }
+        return BackupResult.Success(result, mocks)
     }
 }

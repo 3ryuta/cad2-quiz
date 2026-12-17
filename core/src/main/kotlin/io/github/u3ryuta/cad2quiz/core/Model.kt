@@ -11,6 +11,20 @@ enum class Category(val id: String, val label: String) {
     }
 }
 
+enum class QuestionType(val id: String, val choiceCount: Int) {
+    CHOICE4("choice4", 4),
+    TRUE_FALSE("truefalse", 2),
+    CHOICE3("choice3", 3),
+    COUNT4("count4", 4),
+    FILL("fill", 9);
+
+    companion object {
+        fun fromId(id: String): QuestionType? = entries.firstOrNull { it.id == id }
+    }
+}
+
+data class Statement(val text: String, val correct: Boolean)
+
 data class Question(
     val id: String,
     val category: Category,
@@ -20,6 +34,10 @@ data class Question(
     val explanation: String,
     val source: String,
     val reviewed: Boolean,
+    val type: QuestionType = QuestionType.CHOICE4,
+    val statements: List<Statement> = emptyList(),
+    val passage: String = "",
+    val blank: String = "",
 )
 
 data class Progress(

@@ -8,6 +8,9 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import io.github.u3ryuta.cad2quiz.core.DbMigrations
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "questions")
@@ -20,6 +23,10 @@ data class QuestionEntity(
     val explanation: String,
     val source: String,
     val reviewed: Boolean,
+    val type: String,
+    val statementsJson: String,
+    val passage: String,
+    val blank: String,
 )
 
 @Entity(tableName = "progress")
@@ -29,6 +36,17 @@ data class ProgressEntity(
     val attempts: Int,
     val correctCount: Int,
     val lastAnsweredAt: Long,
+)
+
+@Entity(tableName = "mock_results")
+data class MockResultEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val finishedAt: Long,
+    val correct: Int,
+    val total: Int,
+    val unanswered: Int,
+    val passed: Boolean,
+    val categoriesJson: String,
 )
 
 @Dao
@@ -62,9 +80,34 @@ interface QuizDao {
 
     @Query("DELETE FROM progress")
     suspend fun clearProgress()
+
+    @Query("SELECT * FROM mock_results ORDER BY finishedAt DESC")
+    fun observeMockResults(): Flow<List<MockResultEntity>>
+
+    @Query("SELECT * FROM mock_results ORDER BY finishedAt ASC")
+    suspend fun loadMockResults(): List<MockResultEntity>
+
+    @Insert
+    suspend fun insertMockResult(result: MockResultEntity)
+
+    @Insert
+    suspend fun insertMockResults(list: List<MockResultEntity>)
+
+    @Query("DELETE FROM mock_results")
+    suspend fun clearMockResults()
 }
 
-@Database(entities = [QuestionEntity::class, ProgressEntity::class], version = 1, exportSchema = false)
+@Database(
+    entities = [QuestionEntity::class, ProgressEntity::class, MockResultEntity::class],
+    version = 2,
+    exportSchema = false,
+)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): QuizDao
+}
+
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        DbMigrations.V1_TO_V2.forEach { db.execSQL(it) }
+    }
 }

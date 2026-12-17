@@ -4,12 +4,18 @@ import android.content.Context
 import androidx.room.withTransaction
 import io.github.u3ryuta.cad2quiz.core.BackupCodec
 import io.github.u3ryuta.cad2quiz.core.Category
+import io.github.u3ryuta.cad2quiz.core.MockRecord
+import io.github.u3ryuta.cad2quiz.core.MockRecordCodec
+import io.github.u3ryuta.cad2quiz.core.MockResult
 import io.github.u3ryuta.cad2quiz.core.ParseResult
 import io.github.u3ryuta.cad2quiz.core.Progress
 import io.github.u3ryuta.cad2quiz.core.ProgressUpdater
 import io.github.u3ryuta.cad2quiz.core.Question
+import io.github.u3ryuta.cad2quiz.core.QuestionCodec
 import io.github.u3ryuta.cad2quiz.core.QuestionFileParser
 import io.github.u3ryuta.cad2quiz.core.QuestionMerge
+import io.github.u3ryuta.cad2quiz.core.QuestionType
+import io.github.u3ryuta.cad2quiz.core.toRecord
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -34,11 +40,17 @@ class QuizRepository(
     val progress: Flow<Map<String, Progress>> =
         dao.observeProgress().map { rows -> rows.associate { it.questionId to toProgress(it) } }
 
+    val mockResults: Flow<List<MockRecord>> =
+        dao.observeMockResults().map { rows -> rows.mapNotNull { toMockRecord(it) } }
+
     suspend fun loadQuestions(): List<Question> =
         dao.loadQuestions().mapNotNull { toQuestion(it) }
 
     suspend fun loadProgress(): Map<String, Progress> =
         dao.loadProgress().associate { it.questionId to toProgress(it) }
+
+    suspend fun loadMockResults(): List<MockRecord> =
+        dao.loadMockResults().mapNotNull { toMockRecord(it) }
 
     suspend fun syncBundledQuestions() {
         val text = withContext(Dispatchers.IO) {
@@ -65,13 +77,27 @@ class QuizRepository(
         dao.upsertProgress(toEntity(updated))
     }
 
-    suspend fun exportBackup(): String =
-        BackupCodec.encode(appId, loadProgress().values.toList(), clock())
+    suspend fun saveMockOutcome(questions: List<Question>, answers: List<Int?>, result: MockResult) {
+        val now = clock()
+        db.withTransaction {
+            questions.forEachIndexed { i, q ->
+                val prev = dao.progressFor(q.id)?.let { toProgress(it) }
+                val correct = answers[i] == q.answerIndex
+                dao.upsertProgress(toEntity(ProgressUpdater.record(prev, q.id, correct, now)))
+            }
+            dao.insertMockResult(toEntity(result.toRecord(now)))
+        }
+    }
 
-    suspend fun replaceProgress(list: List<Progress>) {
+    suspend fun exportBackup(): String =
+        BackupCodec.encode(appId, loadProgress().values.toList(), clock(), loadMockResults())
+
+    suspend fun replaceUserData(progress: List<Progress>, mockResults: List<MockRecord>) {
         db.withTransaction {
             dao.clearProgress()
-            dao.upsertProgressAll(list.map { toEntity(it) })
+            dao.upsertProgressAll(progress.map { toEntity(it) })
+            dao.clearMockResults()
+            dao.insertMockResults(mockResults.map { toEntity(it) })
         }
     }
 
@@ -84,13 +110,32 @@ class QuizRepository(
         explanation = q.explanation,
         source = q.source,
         reviewed = q.reviewed,
+        type = q.type.id,
+        statementsJson = QuestionCodec.statementsToJson(q.statements),
+        passage = q.passage,
+        blank = q.blank,
     )
 
     private fun toQuestion(e: QuestionEntity): Question? {
         val category = Category.fromId(e.category) ?: return null
+        val type = QuestionType.fromId(e.type) ?: return null
         val choices = runCatching { Json.decodeFromString(choicesSerializer, e.choicesJson) }.getOrNull() ?: return null
         if (e.answerIndex !in choices.indices) return null
-        return Question(e.id, category, e.text, choices, e.answerIndex, e.explanation, e.source, e.reviewed)
+        val statements = QuestionCodec.statementsFromJson(e.statementsJson) ?: return null
+        return Question(
+            id = e.id,
+            category = category,
+            text = e.text,
+            choices = choices,
+            answerIndex = e.answerIndex,
+            explanation = e.explanation,
+            source = e.source,
+            reviewed = e.reviewed,
+            type = type,
+            statements = statements,
+            passage = e.passage,
+            blank = e.blank,
+        )
     }
 
     private fun toEntity(p: Progress) =
@@ -98,6 +143,20 @@ class QuizRepository(
 
     private fun toProgress(e: ProgressEntity) =
         Progress(e.questionId, e.lastCorrect, e.attempts, e.correctCount, e.lastAnsweredAt)
+
+    private fun toEntity(r: MockRecord) = MockResultEntity(
+        finishedAt = r.finishedAt,
+        correct = r.correct,
+        total = r.total,
+        unanswered = r.unanswered,
+        passed = r.passed,
+        categoriesJson = MockRecordCodec.categoriesToJson(r.categories),
+    )
+
+    private fun toMockRecord(e: MockResultEntity): MockRecord? {
+        val categories = MockRecordCodec.categoriesFromJson(e.categoriesJson) ?: return null
+        return MockRecord(e.finishedAt, e.correct, e.total, e.unanswered, e.passed, categories)
+    }
 
     private companion object {
         const val BUNDLED_FILE = "sample_questions.json"
