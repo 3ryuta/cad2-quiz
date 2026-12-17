@@ -63,14 +63,14 @@ class MockPlanTest {
     }
 
     @Test
-    fun 乱数が違えば、問題の選び方も変わる() {
+    fun 乱数が違えば問題の選び方も変わる() {
         val a = MockExam.plan(fullPool(), Random(10)).map { it.id }
         val b = MockExam.plan(fullPool(), Random(11)).map { it.id }
         assertFalse(a == b)
     }
 
     @Test
-    fun ある形式が足りないときは、同じ分野の別の形式で補う() {
+    fun ある形式が足りないときは同じ分野の別の形式で補う() {
         val lack = fullPool().filterNot { it.category == Category.DATA && it.type == QuestionType.TRUE_FALSE && it.id.endsWith("tf4") }
             .filterNot { it.category == Category.DATA && it.type == QuestionType.TRUE_FALSE && it.id.endsWith("tf5") }
             .filterNot { it.category == Category.DATA && it.type == QuestionType.TRUE_FALSE && it.id.endsWith("tf6") }
