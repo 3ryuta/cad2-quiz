@@ -43,11 +43,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import io.github.u3ryuta.cad2quiz.core.MockExam
 import io.github.u3ryuta.cad2quiz.core.SessionMode
 import io.github.u3ryuta.cad2quiz.core.Stats
 import io.github.u3ryuta.cad2quiz.ui.Cad2QuizTheme
 import io.github.u3ryuta.cad2quiz.ui.HistoryScreen
 import io.github.u3ryuta.cad2quiz.ui.HomeScreen
+import io.github.u3ryuta.cad2quiz.ui.MockExamScreen
+import io.github.u3ryuta.cad2quiz.ui.MockResultScreen
 import io.github.u3ryuta.cad2quiz.ui.QuizScreen
 import io.github.u3ryuta.cad2quiz.ui.ResultScreen
 import io.github.u3ryuta.cad2quiz.ui.SettingsScreen
@@ -104,13 +107,19 @@ private fun App(vm: MainViewModel = viewModel(factory = MainViewModel.Factory)) 
 
     val questions by vm.questions.collectAsStateWithLifecycle()
     val progress by vm.progress.collectAsStateWithLifecycle()
+    val mockResults by vm.mockResults.collectAsStateWithLifecycle()
     val session by vm.session.collectAsStateWithLifecycle()
+    val mock by vm.mock.collectAsStateWithLifecycle()
+    val mockOutcome by vm.mockOutcome.collectAsStateWithLifecycle()
+    val remainingMs by vm.remainingMs.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val pendingQuestions by vm.pendingQuestions.collectAsStateWithLifecycle()
     val pendingBackup by vm.pendingBackup.collectAsStateWithLifecycle()
 
     val stats = remember(questions, progress) { Stats.byCategory(questions, progress) }
     val overall = remember(stats) { Stats.overall(stats) }
+
+    var showMockConfirm by remember { mutableStateOf(false) }
 
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(message) {
@@ -173,13 +182,15 @@ private fun App(vm: MainViewModel = viewModel(factory = MainViewModel.Factory)) 
                 HomeScreen(
                     stats = stats,
                     overall = overall,
+                    lastMock = mockResults.firstOrNull(),
                     onStart = { category, mode ->
                         scope.launch { if (vm.start(category, mode)) nav.navigate("quiz") }
                     },
+                    onStartMock = { showMockConfirm = true },
                 )
             }
             composable("history") {
-                HistoryScreen(stats = stats, overall = overall)
+                HistoryScreen(stats = stats, overall = overall, mockResults = mockResults)
             }
             composable("settings") {
                 SettingsScreen(
@@ -236,9 +247,59 @@ private fun App(vm: MainViewModel = viewModel(factory = MainViewModel.Factory)) 
                     )
                 }
             }
+            composable("mock") {
+                LaunchedEffect(mock == null, mockOutcome != null) {
+                    when {
+                        mockOutcome != null -> nav.navigate("mockresult") { popUpTo("mock") { inclusive = true } }
+                        mock == null -> nav.goHome()
+                    }
+                }
+                mock?.let { s ->
+                    MockExamScreen(
+                        session = s,
+                        remainingMs = remainingMs,
+                        onSelect = vm::mockSelect,
+                        onClear = vm::mockClear,
+                        onToggleFlag = vm::mockToggleFlag,
+                        onGoTo = vm::mockGoTo,
+                        onSubmit = vm::submitMock,
+                        onQuit = vm::quitMock,
+                    )
+                }
+            }
+            composable("mockresult") {
+                LaunchedEffect(mockOutcome == null) {
+                    if (mockOutcome == null) nav.goHome()
+                }
+                mockOutcome?.let { o ->
+                    MockResultScreen(
+                        session = o.session,
+                        result = o.result,
+                        onHome = vm::clearMockOutcome,
+                    )
+                }
+            }
         }
     }
 
+    if (showMockConfirm) {
+        AlertDialog(
+            onDismissRequest = { showMockConfirm = false },
+            title = { Text("模擬試験を始めますか？") },
+            text = {
+                Text("${MockExam.TOTAL}問・${MockExam.DURATION_MINUTES}分です。始めると、時間は止まりません。途中でやめると、結果は記録されず、再開もできません。")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showMockConfirm = false
+                        scope.launch { if (vm.startMock()) nav.navigate("mock") }
+                    },
+                ) { Text("始める") }
+            },
+            dismissButton = { TextButton(onClick = { showMockConfirm = false }) { Text("やめる") } },
+        )
+    }
     pendingQuestions?.let { pending ->
         AlertDialog(
             onDismissRequest = vm::cancelQuestionImport,
@@ -252,7 +313,9 @@ private fun App(vm: MainViewModel = viewModel(factory = MainViewModel.Factory)) 
         AlertDialog(
             onDismissRequest = vm::cancelBackupImport,
             title = { Text("学習データを置き換えますか？") },
-            text = { Text("今の履歴と復習の状態は、読み込む内容（${pending.size}件）で置き換わります。") },
+            text = {
+                Text("今の履歴、復習の状態、模擬試験の履歴は、読み込む内容（履歴${pending.progress.size}件、模擬試験${pending.mockResults.size}件）で置き換わります。")
+            },
             confirmButton = { TextButton(onClick = vm::confirmBackupImport) { Text("置き換える") } },
             dismissButton = { TextButton(onClick = vm::cancelBackupImport) { Text("やめる") } },
         )

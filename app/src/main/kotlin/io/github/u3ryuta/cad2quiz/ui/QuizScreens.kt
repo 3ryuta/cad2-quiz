@@ -27,13 +27,34 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import io.github.u3ryuta.cad2quiz.core.Question
+import io.github.u3ryuta.cad2quiz.core.QuestionType
 import io.github.u3ryuta.cad2quiz.core.QuizSession
 
 private const val LETTERS = "ABCD"
+private const val STATEMENT_LETTERS = "abcd"
+
+internal fun choiceLabel(q: Question, i: Int): String = when (q.type) {
+    QuestionType.TRUE_FALSE -> if (i == 0) "○" else "×"
+    QuestionType.COUNT4, QuestionType.FILL -> "[${i + 1}]"
+    else -> "${LETTERS[i]}."
+}
+
+internal fun choiceText(q: Question, i: Int): String =
+    if (q.type == QuestionType.COUNT4) "${q.choices[i]}つ" else q.choices[i]
+
+internal fun answerText(q: Question, i: Int): String =
+    "${choiceLabel(q, i).trimEnd('.')} ${choiceText(q, i)}"
+
+internal fun correctText(q: Question): String = answerText(q, q.answerIndex)
+
+internal enum class ChoiceState { Idle, Selected, Correct, CorrectChosen, WrongChosen }
 
 @Composable
 fun QuizScreen(
@@ -67,21 +88,14 @@ fun QuizScreen(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                Text(
-                    question.text,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(vertical = 12.dp).testTag("quiz_text"),
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-            }
-            question.choices.forEachIndexed { i, text ->
+            QuestionBody(question, showStatementMarks = selected != null)
+            question.choices.forEachIndexed { i, _ ->
                 ChoiceRow(
-                    index = i,
-                    text = text,
+                    label = choiceLabel(question, i),
+                    text = choiceText(question, i),
                     state = choiceState(question, selected, i),
                     enabled = selected == null,
+                    tag = "choice_$i",
                     onClick = { onAnswer(i) },
                 )
             }
@@ -98,7 +112,69 @@ fun QuizScreen(
     }
 }
 
-private enum class ChoiceState { Idle, Correct, CorrectChosen, WrongChosen }
+@Composable
+internal fun QuestionBody(question: Question, showStatementMarks: Boolean) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (question.type == QuestionType.FILL) PassageBox(question)
+        Column {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            Text(
+                question.text,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(vertical = 12.dp).testTag("quiz_text"),
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+        }
+        if (question.type == QuestionType.COUNT4) {
+            StatementLines(question, showStatementMarks)
+        }
+    }
+}
+
+@Composable
+internal fun StatementLines(question: Question, showMarks: Boolean) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        question.statements.forEachIndexed { i, s ->
+            val mark = if (!showMarks) "" else if (s.correct) "（◯）" else "（✕）"
+            Text(
+                "${STATEMENT_LETTERS[i]}. ${s.text}$mark",
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.testTag("statement_$i"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun PassageBox(question: Question) {
+    val marker = "（ ${question.blank} ）"
+    val highlight = MaterialTheme.colorScheme.primary
+    val text = buildAnnotatedString {
+        val start = question.passage.indexOf(marker)
+        if (start < 0) {
+            append(question.passage)
+        } else {
+            append(question.passage.substring(0, start))
+            withStyle(
+                SpanStyle(
+                    color = highlight,
+                    fontWeight = FontWeight.Bold,
+                    background = highlight.copy(alpha = 0.18f),
+                ),
+            ) { append(marker) }
+            append(question.passage.substring(start + marker.length))
+        }
+    }
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(12.dp)
+            .testTag("quiz_passage"),
+    )
+}
 
 private fun choiceState(question: Question, selected: Int?, index: Int): ChoiceState = when {
     selected == null -> ChoiceState.Idle
@@ -109,10 +185,18 @@ private fun choiceState(question: Question, selected: Int?, index: Int): ChoiceS
 }
 
 @Composable
-private fun ChoiceRow(index: Int, text: String, state: ChoiceState, enabled: Boolean, onClick: () -> Unit) {
+internal fun ChoiceRow(
+    label: String,
+    text: String,
+    state: ChoiceState,
+    enabled: Boolean,
+    tag: String,
+    onClick: () -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
-    val (color, label) = when (state) {
+    val (color, note) = when (state) {
         ChoiceState.Idle -> scheme.outline to null
+        ChoiceState.Selected -> scheme.primary to "選択中"
         ChoiceState.Correct -> scheme.tertiary to "✓ 正解"
         ChoiceState.CorrectChosen -> scheme.tertiary to "✓ 正解（あなたの解答）"
         ChoiceState.WrongChosen -> scheme.primary to "✗ あなたの解答"
@@ -129,16 +213,16 @@ private fun ChoiceRow(index: Int, text: String, state: ChoiceState, enabled: Boo
             .clickable(enabled = enabled, onClick = onClick)
             .heightIn(min = 56.dp)
             .padding(horizontal = 12.dp, vertical = 10.dp)
-            .testTag("choice_$index"),
+            .testTag(tag),
         verticalArrangement = Arrangement.Center,
     ) {
         Row {
-            Text("${LETTERS[index]}.", style = MaterialTheme.typography.labelLarge, color = if (state == ChoiceState.Idle) scheme.secondary else color)
+            Text(label, style = MaterialTheme.typography.labelLarge, color = if (state == ChoiceState.Idle) scheme.secondary else color)
             Spacer(Modifier.width(8.dp))
             Text(text, style = MaterialTheme.typography.bodyLarge)
         }
-        if (label != null) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = color, modifier = Modifier.padding(top = 4.dp))
+        if (note != null) {
+            Text(note, style = MaterialTheme.typography.labelMedium, color = color, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }
@@ -155,7 +239,7 @@ private fun Feedback(question: Question, selected: Int) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(
-            if (correct) "◯ 正解です" else "✕ 不正解です。正解は ${LETTERS[question.answerIndex]}",
+            if (correct) "◯ 正解です" else "✕ 不正解です。正解は ${correctText(question)}",
             style = MaterialTheme.typography.titleSmall,
             color = if (correct) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error,
         )
@@ -195,8 +279,12 @@ fun ResultScreen(
                 Text("間違えた問題（${wrong.size}問）", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
                 wrong.forEach { q ->
                     Column(modifier = Modifier.fillMaxWidth().testTag("result_wrong_${q.id}")) {
+                        if (q.type == QuestionType.FILL) {
+                            Text(q.passage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         Text(q.text, style = MaterialTheme.typography.bodyLarge)
-                        Text("正解: ${LETTERS[q.answerIndex]}. ${q.choices[q.answerIndex]}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
+                        if (q.type == QuestionType.COUNT4) StatementLines(q, showMarks = true)
+                        Text("正解: ${correctText(q)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
                         HorizontalDivider(modifier = Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }

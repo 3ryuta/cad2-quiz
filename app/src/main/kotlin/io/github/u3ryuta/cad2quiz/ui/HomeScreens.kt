@@ -20,8 +20,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import io.github.u3ryuta.cad2quiz.core.Category
 import io.github.u3ryuta.cad2quiz.core.CategoryStats
+import io.github.u3ryuta.cad2quiz.core.MockRecord
 import io.github.u3ryuta.cad2quiz.core.SessionMode
 
 private fun accuracyText(stats: CategoryStats): String =
@@ -30,11 +34,18 @@ private fun accuracyText(stats: CategoryStats): String =
 private fun sectionCode(category: Category): String =
     "SEC.0${category.ordinal + 1} ${category.id.uppercase()}"
 
+private fun formatDate(ms: Long): String =
+    SimpleDateFormat("yyyy/MM/dd HH:mm", Locale.JAPAN).format(Date(ms))
+
+private fun verdict(record: MockRecord): String = if (record.passed) "◯ 合格" else "✕ 不合格"
+
 @Composable
 fun HomeScreen(
     stats: List<CategoryStats>,
     overall: CategoryStats,
+    lastMock: MockRecord?,
     onStart: (Category?, SessionMode) -> Unit,
+    onStartMock: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -66,6 +77,32 @@ fun HomeScreen(
                         .heightIn(min = 56.dp)
                         .testTag("start_review"),
                 ) { Text("復習待ちだけを解く") }
+            }
+        }
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .dashedBorder(MaterialTheme.colorScheme.outline)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text("MOCK EXAM", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
+                Text("模擬試験　60問・60分", style = MaterialTheme.typography.headlineSmall)
+                if (lastMock != null) {
+                    Text(
+                        "前回：${lastMock.correct} / ${lastMock.total}問　${verdict(lastMock)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.testTag("home_last_mock"),
+                    )
+                }
+                Button(
+                    onClick = onStartMock,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .testTag("start_mock"),
+                ) { Text("模擬試験を始める") }
             }
         }
         item {
@@ -133,6 +170,7 @@ private fun MenuRow(
 fun HistoryScreen(
     stats: List<CategoryStats>,
     overall: CategoryStats,
+    mockResults: List<MockRecord>,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -170,6 +208,40 @@ fun HistoryScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 HorizontalDivider(modifier = Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            }
+        }
+        item {
+            Text(
+                "MOCK EXAM",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+        if (mockResults.isEmpty()) {
+            item {
+                Text(
+                    "まだ模擬試験を受けていません",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("history_mock_empty"),
+                )
+            }
+        } else {
+            items(mockResults.take(10)) { r ->
+                Column(modifier = Modifier.fillMaxWidth().testTag("history_mock_item")) {
+                    Text("${formatDate(r.finishedAt)}　${verdict(r)}", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "${r.correct} / ${r.total}問 ・ 未回答 ${r.unanswered}問",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        r.categories.joinToString(" ・ ") { "${it.category.label} ${it.correct}/${it.total}" },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                }
             }
         }
     }
